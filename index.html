@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Temp Mail</title>
+
+<style>
+body{
+    background:#0f172a;
+    color:white;
+    font-family:Arial;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    min-height:100vh;
+    margin:0;
+}
+
+.container{
+    width:90%;
+    max-width:500px;
+    background:#1e293b;
+    padding:20px;
+    border-radius:15px;
+}
+
+h1{
+    text-align:center;
+}
+
+.email-box{
+    background:#0f172a;
+    padding:15px;
+    border-radius:10px;
+    word-break:break-all;
+    margin-top:15px;
+}
+
+button{
+    width:100%;
+    padding:12px;
+    border:none;
+    border-radius:10px;
+    margin-top:10px;
+    cursor:pointer;
+    font-size:16px;
+}
+
+.generate{
+    background:#3b82f6;
+    color:white;
+}
+
+.copy{
+    background:#10b981;
+    color:white;
+}
+
+.refresh{
+    background:#f59e0b;
+    color:white;
+}
+
+.mail{
+    background:#334155;
+    padding:10px;
+    border-radius:10px;
+    margin-top:10px;
+}
+
+.code{
+    color:#22c55e;
+    font-weight:bold;
+    font-size:20px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>Temp Mail</h1>
+
+<button class="generate" onclick="generateMail()">
+Generate Email
+</button>
+
+<div class="email-box" id="email">
+No Email Generated
+</div>
+
+<button class="copy" onclick="copyEmail()">
+Copy Email
+</button>
+
+<button class="refresh" onclick="checkInbox()">
+Refresh Inbox
+</button>
+
+<div id="inbox"></div>
+
+</div>
+
+<script>
+
+let login = "";
+let domain = "1secmail.com";
+
+function generateMail(){
+
+login = Math.random().toString(36).substring(2,10);
+
+let email = login + "@" + domain;
+
+document.getElementById("email").innerText = email;
+
+document.getElementById("inbox").innerHTML = "";
+
+}
+
+function copyEmail(){
+
+let email = document.getElementById("email").innerText;
+
+navigator.clipboard.writeText(email);
+
+alert("Copied!");
+
+}
+
+async function checkInbox(){
+
+if(login == ""){
+alert("Generate email first");
+return;
+}
+
+let url =
+`https://www.1secmail.com/api/v1/?action=getMessages&login=${login}&domain=${domain}`;
+
+let res = await fetch(url);
+
+let data = await res.json();
+
+let inbox = document.getElementById("inbox");
+
+inbox.innerHTML = "";
+
+if(data.length == 0){
+
+inbox.innerHTML = "<p>No messages yet</p>";
+
+return;
+
+}
+
+for(let mail of data){
+
+let readUrl =
+`https://www.1secmail.com/api/v1/?action=readMessage&login=${login}&domain=${domain}&id=${mail.id}`;
+
+let msgRes = await fetch(readUrl);
+
+let msgData = await msgRes.json();
+
+let body = msgData.body;
+
+let otp = body.match(/\b\d{4,8}\b/g);
+
+inbox.innerHTML += `
+
+<div class="mail">
+
+<h3>${mail.from}</h3>
+
+<p>${mail.subject}</p>
+
+<p>${body}</p>
+
+${otp ? `<p class="code">OTP: ${otp[0]}</p>` : ""}
+
+</div>
+
+`;
+
+}
+
+}
+
+setInterval(checkInbox,10000);
+
+</script>
+
+</body>
+</html>
+
+
+
